@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import statistics.ConsoleLog;
+import statistics.NoOpStatisticsCollector;
+import statistics.StatisticsCollector;
 
 public class Coordinator {
     private final RestaurantParameters parameters;
@@ -15,6 +17,7 @@ public class Coordinator {
     private final EquipmentManager equipmentManager;
     private final OrderGenerator orderGenerator;
     private final ConsoleLog logger;
+    private final StatisticsCollector statisticsCollector;
 
     private final List<Waiter> waiters;
     private final List<Thread> waiterThreads;
@@ -27,6 +30,7 @@ public class Coordinator {
         this.orderQueue = new ArrayBlockingQueue<>(parameters.getQueueCapacity());
         this.equipmentManager = new EquipmentManager(parameters);
         this.orderGenerator = new OrderGenerator(new Menu());
+        this.statisticsCollector = new NoOpStatisticsCollector();
         this.waiters = new ArrayList<>();
         this.waiterThreads = new ArrayList<>();
         this.cooks = new ArrayList<>();
@@ -63,7 +67,7 @@ public class Coordinator {
     private void startCooks() {
         for (int i = 1; i <= parameters.getCooksCount(); i++) {
             String name = "Повар-" + i;
-            Cook cook = new Cook(name, orderQueue, equipmentManager, logger);
+            Cook cook = new Cook(name, orderQueue, equipmentManager, logger, statisticsCollector);
             Thread thread = new Thread(cook, name);
             cooks.add(cook);
             cookThreads.add(thread);

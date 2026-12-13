@@ -6,6 +6,8 @@ import entities.Order;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import statistics.ConsoleLog;
+import statistics.NoOpStatisticsCollector;
+import statistics.StatisticsCollector;
 
 public class Cook implements Runnable {
     private final String name;
@@ -14,14 +16,20 @@ public class Cook implements Runnable {
     private final ConsoleLog logger;
     // volatile, чтобы поток повара сразу увидел изменение флага из другого потока. Значение True - новых заказов не будет
     private volatile boolean ordersClosed;
+    private final StatisticsCollector statisticsCollector;
 
     public Cook(String name, BlockingQueue<Order> orderQueue,
-            EquipmentManager equipmentManager, ConsoleLog logger)
+                EquipmentManager equipmentManager, ConsoleLog logger, StatisticsCollector statisticsCollector)
     {
         this.name = name;
         this.orderQueue = orderQueue;
         this.equipmentManager = equipmentManager;
         this.logger = logger;
+        if (statisticsCollector == null) {
+            this.statisticsCollector = new NoOpStatisticsCollector();
+        } else {
+            this.statisticsCollector = statisticsCollector;
+        }
         this.ordersClosed = false;
     }
     public void notifyOrdersClosed() {
@@ -41,16 +49,24 @@ public class Cook implements Runnable {
                     }
                     continue;
                 }
+                long pickedAtMs = System.currentTimeMillis();
+                order.setStarted(pickedAtMs);
+                statisticsCollector.recordOrderStarted(order, name);
+
                 long waitTimeMs = Math.max(0L, System.currentTimeMillis() - order.getCreatedAtMs());
                 logger.logOrderPicked(name, order, waitTimeMs);
                 for (Dish dish : order.getDishes()) { // для каждого блюда дожидается доступа к всему оборудованию
                     for (EquipmentType type : dish.getRequiredEquipment()) {
+                        logger.logInfo(name + " запрашивает '" + type + "' для " + order);
                         long eqWaitMs = equipmentManager.acquire(type);
+                        order.addEquipmentWaitTimeMs(eqWaitMs);
+                        statisticsCollector.recordEquipmentWaitTime(name, order, eqWaitMs);
                         logger.logEquipmentAcquired(name, order, type, eqWaitMs);
                     }
                     try {
                         long cookingTimeMs = dish.getCookingTimeMs();
                         Thread.sleep(cookingTimeMs);
+                        statisticsCollector.recordCookBusyTime(name, cookingTimeMs);
                         logger.logDishFinished(name, order, dish, cookingTimeMs);
                     }
                     finally {
@@ -60,6 +76,8 @@ public class Cook implements Runnable {
                         }
                     }
                 }
+                order.setFinished(System.currentTimeMillis());
+                statisticsCollector.recordOrderFinished(order, name);
                 logger.logOrderCompleted(name, order);
             }
             catch (InterruptedException e) {

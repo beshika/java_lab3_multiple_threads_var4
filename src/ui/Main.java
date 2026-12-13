@@ -10,6 +10,6 @@ public class Main {
         ConsoleLog logger = new ConsoleLog(true);
 
         Coordinator coordinator = new Coordinator(parameters, logger);
-        coordinator.runSimulation(8000L, 300, 900);
+        coordinator.runSimulation(800L, 80, 180);
     }
 }

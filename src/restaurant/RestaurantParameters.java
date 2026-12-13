@@ -10,9 +10,9 @@ public class RestaurantParameters {
     private final HashMap<EquipmentType, Integer> equipmentCounts;
 
     public RestaurantParameters() {
-        this.waitersCount = 2;
-        this.cooksCount = 3;
-        this.queueCapacity = 10;
+        this.waitersCount = 3;
+        this.cooksCount = 1;
+        this.queueCapacity = 6;
         this.equipmentCounts = createDefaultEquipment();
     }
     public RestaurantParameters(
@@ -36,7 +36,8 @@ public class RestaurantParameters {
         counts.put(EquipmentType.STOVE, 2);
         counts.put(EquipmentType.FRYER, 1);
         counts.put(EquipmentType.MIXER, 2);
-        counts.put(EquipmentType.CUTTING_BOARD, 2);
+        counts.put(EquipmentType.CUTTING_BOARD, 3);
+        counts.put(EquipmentType.POT, 2);
         return counts;
     }
     public int getWaitersCount() {

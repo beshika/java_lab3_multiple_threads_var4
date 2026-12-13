@@ -14,6 +14,17 @@ public class Dish {
             this.requiredEquipment = new ArrayList<>();
         } else {
             this.requiredEquipment = new ArrayList<>(requiredEquipment);
+            // сортировка несколько избыточна, т.к меню пользователь не задает,
+            // но с ней у deadlock-а нет возможности случиться
+            for (int i = 0; i < this.requiredEquipment.size(); i++) {
+                for (int j = i + 1; j < this.requiredEquipment.size(); j++) {
+                    if (this.requiredEquipment.get(i).ordinal() > this.requiredEquipment.get(j).ordinal()) {
+                        EquipmentType tmp = this.requiredEquipment.get(i);
+                        this.requiredEquipment.set(i, this.requiredEquipment.get(j));
+                        this.requiredEquipment.set(j, tmp);
+                    }
+                }
+            }
         }
     }
     public String getName() {
@@ -23,6 +34,6 @@ public class Dish {
         return cookingTimeMs;
     }
     public ArrayList<EquipmentType> getRequiredEquipment() {
-        return new ArrayList<>(requiredEquipment);
+        return requiredEquipment;
     }
 }
