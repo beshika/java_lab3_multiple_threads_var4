@@ -10,26 +10,33 @@ import statistics.NoOpStatisticsCollector;
 import statistics.StatisticsCollector;
 
 public class Cook implements Runnable {
-    private final String name;
+    private final String name; // имя повара
     private final BlockingQueue<Order> orderQueue; // общая очередь заказов
     private final EquipmentManager equipmentManager; // работа с оборудованием через семафоры
-    private final ConsoleLog logger;
+    private final ConsoleLog logger; // вывод текстовых логов в консоль
     // volatile, чтобы поток повара сразу увидел изменение флага из другого потока. Значение True - новых заказов не будет
     private volatile boolean ordersClosed;
-    private final StatisticsCollector statisticsCollector;
+    private volatile String currentActivity = "Свободен"; // текущее занятие повара для отображения состояния
+    private final StatisticsCollector statisticsCollector; // сбор числовых метрик и статистики
+    private final RestaurantObserver observer; // наблюдатель событий в ресторане (для гуишки)
 
     public Cook(String name, BlockingQueue<Order> orderQueue,
-                EquipmentManager equipmentManager, ConsoleLog logger, StatisticsCollector statisticsCollector)
+                EquipmentManager equipmentManager, ConsoleLog logger, StatisticsCollector statisticsCollector) {
+        this(name, orderQueue, equipmentManager, logger, statisticsCollector, new NoOpRestaurantObserver());
+    }
+
+    public Cook(String name, BlockingQueue<Order> orderQueue,
+                EquipmentManager equipmentManager, ConsoleLog logger,
+                StatisticsCollector statisticsCollector, RestaurantObserver observer)
     {
         this.name = name;
         this.orderQueue = orderQueue;
         this.equipmentManager = equipmentManager;
         this.logger = logger;
-        if (statisticsCollector == null) {
-            this.statisticsCollector = new NoOpStatisticsCollector();
-        } else {
-            this.statisticsCollector = statisticsCollector;
-        }
+        if (statisticsCollector == null) {this.statisticsCollector = new NoOpStatisticsCollector();}
+        else {this.statisticsCollector = statisticsCollector;}
+        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
+        else {this.observer = observer;}
         this.ordersClosed = false;
     }
     public void notifyOrdersClosed() {
@@ -51,6 +58,7 @@ public class Cook implements Runnable {
                 }
                 long pickedAtMs = System.currentTimeMillis();
                 order.setStarted(pickedAtMs);
+                currentActivity = "Взял " + order;
                 statisticsCollector.recordOrderStarted(order, name);
 
                 long waitTimeMs = Math.max(0L, System.currentTimeMillis() - order.getCreatedAtMs());
@@ -68,6 +76,7 @@ public class Cook implements Runnable {
                         Thread.sleep(cookingTimeMs);
                         statisticsCollector.recordCookBusyTime(name, cookingTimeMs);
                         logger.logDishFinished(name, order, dish, cookingTimeMs);
+                        observer.onDishCompleted(order, dish, name);
                     }
                     finally {
                         for (EquipmentType type : dish.getRequiredEquipment()) {
@@ -79,12 +88,15 @@ public class Cook implements Runnable {
                 order.setFinished(System.currentTimeMillis());
                 statisticsCollector.recordOrderFinished(order, name);
                 logger.logOrderCompleted(name, order);
+                observer.onOrderCompleted(order, name);
+                currentActivity = "Свободен";
             }
             catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
             }
         }
+        currentActivity = "Закончил смену";
         logger.logInfo(name + " закончил смену");
     }
 }

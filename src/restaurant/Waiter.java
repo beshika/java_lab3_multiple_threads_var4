@@ -7,19 +7,24 @@ import java.util.concurrent.BlockingQueue;
 import statistics.ConsoleLog;
 
 public class Waiter implements Runnable {
-    private final String name;
-    private final OrderGenerator orderGenerator;
-    private final BlockingQueue<Order> orderQueue;
-    private final ConsoleLog logger;
-    private final int minDelayMs;
-    private final int maxDelayMs;
-    private final Random random;
-    private volatile boolean running;
+    private final String name; // имя официанта
+    private final OrderGenerator orderGenerator; // генератор новых заказов
+    private final BlockingQueue<Order> orderQueue; // общая очередь заказов ограниченной вместимости
+    private final ConsoleLog logger; // вывод текстовых логов в консоль
+    private final int minDelayMs; // минимальная пауза между созданием заказов, мс
+    private final int maxDelayMs; // максимальная пауза между созданием заказов, мс
+    private final Random random; // генератор случайных пауз
+    private volatile boolean running; // флаг работы смены (volatile для мгновенной видимости между потоками)
+    private final RestaurantObserver observer; // наблюдатель событий в ресторане
 
     public Waiter(String name, OrderGenerator orderGenerator,
-            BlockingQueue<Order> orderQueue, ConsoleLog logger,
-            int minDelayMs, int maxDelayMs)
-    {
+                  BlockingQueue<Order> orderQueue, ConsoleLog logger,
+                  int minDelayMs, int maxDelayMs) {
+        this(name, orderGenerator, orderQueue, logger, minDelayMs, maxDelayMs, new NoOpRestaurantObserver());}
+
+    public Waiter(String name, OrderGenerator orderGenerator,
+                  BlockingQueue<Order> orderQueue, ConsoleLog logger,
+                  int minDelayMs, int maxDelayMs, RestaurantObserver observer) {
         this.name = name;
         this.orderGenerator = orderGenerator;
         this.orderQueue = orderQueue;
@@ -28,6 +33,8 @@ public class Waiter implements Runnable {
         this.maxDelayMs = maxDelayMs;
         this.random = new Random();
         this.running = true;
+        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
+        else {this.observer = observer;}
     }
     public void stop() {
         this.running = false;
@@ -48,6 +55,7 @@ public class Waiter implements Runnable {
                             + " (очередь полна: " + orderQueue.size() + ")");
                 }
                 orderQueue.put(order);
+                observer.onOrderCreated(order);
                 long waitedMs = System.currentTimeMillis() - putStartMs;
                 if (waitedMs > 5) {
                     logger.logInfo(name + " дождался места и положил " + order

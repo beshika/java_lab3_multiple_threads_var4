@@ -12,32 +12,49 @@ import statistics.NoOpStatisticsCollector;
 import statistics.StatisticsCollector;
 
 public class Coordinator {
-    private final RestaurantParameters parameters;
-    private final BlockingQueue<Order> orderQueue;
-    private final EquipmentManager equipmentManager;
-    private final OrderGenerator orderGenerator;
-    private final ConsoleLog logger;
-    private final StatisticsCollector statisticsCollector;
+    private final RestaurantParameters parameters; // конфигурация ресторана (кол-во поваров/официантов, ёмкость очереди, оборудование)
+    private final BlockingQueue<Order> orderQueue; // общая потокобезопасная очередь заказов ограниченной вместимости
+    private final EquipmentManager equipmentManager; // управление кухонным оборудованием через семафоры
+    private final OrderGenerator orderGenerator; // генератор случайных заказов с потокобезопасной нумерацией
+    private final ConsoleLog logger; // вывод текстовых логов в консоль
+    private final StatisticsCollector statisticsCollector; // сборщик числовых метрик (ожидание, загрузка поваров, выполнение)
+    private final RestaurantObserver observer; // наблюдатель событий ресторана (для гуишки)
 
-    private final List<Waiter> waiters;
-    private final List<Thread> waiterThreads;
-    private final List<Cook> cooks;
-    private final List<Thread> cookThreads;
+    private final List<Waiter> waiters; // активные официанты на текущий прогон (исполняются внутри отдельных потоков)
+    private final List<Thread> waiterThreads; // потоки официантов (создаются заново при каждом запуске)
+    private final List<Cook> cooks; // активные повара на текущий прогон (аналогично, исполняются внутри отдельных потоков)
+    private final List<Thread> cookThreads; // потоки поваров (создаются заново при каждом запуске)
 
-    public Coordinator(RestaurantParameters parameters, ConsoleLog logger) {
+    public Coordinator(RestaurantParameters parameters, ConsoleLog logger,
+                       StatisticsCollector statisticsCollector, RestaurantObserver observer) {
         this.parameters = parameters;
         this.logger = logger;
+        if (statisticsCollector == null) {this.statisticsCollector = new NoOpStatisticsCollector();}
+        else {this.statisticsCollector = statisticsCollector;}
+        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
+        else {this.observer = observer;}
         this.orderQueue = new ArrayBlockingQueue<>(parameters.getQueueCapacity());
         this.equipmentManager = new EquipmentManager(parameters);
         this.orderGenerator = new OrderGenerator(new Menu());
-        this.statisticsCollector = new NoOpStatisticsCollector();
+
         this.waiters = new ArrayList<>();
         this.waiterThreads = new ArrayList<>();
         this.cooks = new ArrayList<>();
         this.cookThreads = new ArrayList<>();
     }
+    public int getQueueSize() {
+        return orderQueue.size();
+    }
 
+    public List<Thread.State> getCookThreadStates() {
+        List<Thread.State> states = new ArrayList<>();
+        for (Thread thread : cookThreads) {
+            states.add(thread.getState());
+        }
+        return states;
+    }
     public void runSimulation(long simulationDurationMs, int minWaiterDelayMs, int maxWaiterDelayMs) {
+        resetRunState();
         logger.logInfo("Ресторан открывается");
         startCooks();
         startWaiters(minWaiterDelayMs, maxWaiterDelayMs);
@@ -54,10 +71,18 @@ public class Coordinator {
         waitForCooksToFinish();
         logger.logInfo("Все заказы выполнены, ресторан закрыт");
     }
+    private void resetRunState() {
+        waiters.clear();
+        waiterThreads.clear();
+        cooks.clear();
+        cookThreads.clear();
+        orderQueue.clear();
+        orderGenerator.resetOrderCounter();
+    }
     private void startWaiters(int minDelayMs, int maxDelayMs) {
         for (int i = 1; i <= parameters.getWaitersCount(); i++) {
             String name = "Официант-" + i;
-            Waiter waiter = new Waiter(name, orderGenerator, orderQueue, logger, minDelayMs, maxDelayMs);
+            Waiter waiter = new Waiter(name, orderGenerator, orderQueue, logger, minDelayMs, maxDelayMs, observer);
             Thread thread = new Thread(waiter, name);
             waiters.add(waiter);
             waiterThreads.add(thread);
@@ -67,7 +92,7 @@ public class Coordinator {
     private void startCooks() {
         for (int i = 1; i <= parameters.getCooksCount(); i++) {
             String name = "Повар-" + i;
-            Cook cook = new Cook(name, orderQueue, equipmentManager, logger, statisticsCollector);
+            Cook cook = new Cook(name, orderQueue, equipmentManager, logger, statisticsCollector, observer);
             Thread thread = new Thread(cook, name);
             cooks.add(cook);
             cookThreads.add(thread);

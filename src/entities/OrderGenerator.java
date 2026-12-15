@@ -28,4 +28,7 @@ public class OrderGenerator {
         long createdAtMs = System.currentTimeMillis();
         return new Order(id, orderDishes, createdAtMs);
     }
+    public void resetOrderCounter() {
+        nextOrderId.set(1);
+    }
 }
