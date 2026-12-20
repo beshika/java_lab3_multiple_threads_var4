@@ -40,6 +40,7 @@
 
 - `StatisticsCollector` — интерфейс сбора статистики.
 - `StatisticsCollectorImpl` — потокобезопасная реализация сбора данных о заказах, ожидании, времени работы поваров и использовании оборудования.
+- `StatisticsCollectorTest` — тесты корректности статистики
 - `StatisticsReport` — формирует отчёт: количество выполненных заказов, среднее и максимальное ожидание, загрузку поваров и оборудования, количество приготовленных блюд.
 - `ConsoleLog` — вспомогательный вывод подробных сообщений в консоль. (использовался для отладки)
 
@@ -101,11 +102,13 @@ java -cp out ui.Main
 Обе команды запускают графический интерфейс Swing. Отдельная консольная точка входа в текущей версии проекта не используется.
 
 ### Проверка статистики
-
+### Из IntelliJ IDEA
+Запустить метод `main` класса `statistics.StatisticsCollectorTest`
+### Из PowerShell (командная строка)
 Из корневой папки проекта скомпилировать исходный код вместе с тестом:
 
 ```powershell
-javac -encoding UTF-8 -d out (Get-ChildItem src,test -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+javac -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 ```
 
 Запустить тест:
