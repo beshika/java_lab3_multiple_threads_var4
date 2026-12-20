@@ -4,6 +4,9 @@ import entities.Dish;
 import entities.EquipmentType;
 import entities.Order;
 import java.util.ArrayList;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import restaurant.RestaurantParameters;
 
 public class StatisticsCollectorTest {
     public static void main(String[] args) throws Exception {
@@ -44,6 +47,19 @@ public class StatisticsCollectorTest {
         }
         if (stats.getDishCount().get("Тестовое блюдо") != 1) {
             throw new AssertionError("Неверное количество блюд");
+        }
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(bytes);
+        StatisticsReport.print(stats, new RestaurantParameters(), 1000, out);
+        out.flush();
+        String report = bytes.toString();
+
+        if (!report.contains("Загрузка: 10,00%") && !report.contains("Загрузка: 10.00%")) {
+            throw new AssertionError("Неверно рассчитана загрузка повара");
+        }
+        if (!report.contains("Загрузка: 5,00%") && !report.contains("Загрузка: 5.00%")) {
+            throw new AssertionError("Неверно рассчитана загрузка оборудования");
         }
 
         System.out.println("Все тесты статистики пройдены.");
