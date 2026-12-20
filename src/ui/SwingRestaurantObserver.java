@@ -22,12 +22,12 @@ public class SwingRestaurantObserver implements RestaurantObserver {
     }
 
     public void onSimulationStarted() { add("Ресторан открыт"); }
-    public void onOrderCreated(Order order) { add("Создан " + order); }
+    public void onOrderCreated(Order order) { add("Создан " + order); } // именно создан, а не положен в очередь
     public void onDishCompleted(Order order, Dish dish, String cookName) {
         add(cookName + " приготовил: " + dish.getName() + " (" + order + ")");
     }
     public void onOrderCompleted(Order order, String cookName) {
         add(cookName + " завершил " + order);
     }
-    public void onSimulationFinished() { add("Все принятые заказы выполнены. Ресторан закрыт."); }
+    public void onSimulationFinished() { add("Ресторан закрыт. Все заказы выполнены. (при досрочном завершении симуляции все принятые заказы будут доделаны)"); }
 }

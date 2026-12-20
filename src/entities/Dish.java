@@ -12,10 +12,8 @@ public class Dish {
         this.cookingTimeMs = cookingTimeMs;
         if (requiredEquipment == null) {
             this.requiredEquipment = new ArrayList<>();
-        } else {
+        } else { // повара запрашивают ресурсы в фиксированном порядке (защита от циклического ожидания)
             this.requiredEquipment = new ArrayList<>(requiredEquipment);
-            // сортировка несколько избыточна, т.к меню пользователь не задает,
-            // но с ней у deadlock-а нет возможности случиться
             for (int i = 0; i < this.requiredEquipment.size(); i++) {
                 for (int j = i + 1; j < this.requiredEquipment.size(); j++) {
                     if (this.requiredEquipment.get(i).ordinal() > this.requiredEquipment.get(j).ordinal()) {

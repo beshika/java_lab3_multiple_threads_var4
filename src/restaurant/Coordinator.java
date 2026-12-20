@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import statistics.ConsoleLog;
-import statistics.NoOpStatisticsCollector;
 import statistics.StatisticsCollector;
 
 public class Coordinator {
@@ -29,10 +28,8 @@ public class Coordinator {
                        StatisticsCollector statisticsCollector, RestaurantObserver observer) {
         this.parameters = parameters;
         this.logger = logger;
-        if (statisticsCollector == null) {this.statisticsCollector = new NoOpStatisticsCollector();}
-        else {this.statisticsCollector = statisticsCollector;}
-        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
-        else {this.observer = observer;}
+        this.statisticsCollector = statisticsCollector;
+        this.observer = observer;
         this.orderQueue = new ArrayBlockingQueue<>(parameters.getQueueCapacity());
         this.equipmentManager = new EquipmentManager(parameters);
         this.orderGenerator = new OrderGenerator(new Menu());

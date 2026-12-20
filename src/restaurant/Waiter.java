@@ -19,11 +19,6 @@ public class Waiter implements Runnable {
 
     public Waiter(String name, OrderGenerator orderGenerator,
                   BlockingQueue<Order> orderQueue, ConsoleLog logger,
-                  int minDelayMs, int maxDelayMs) {
-        this(name, orderGenerator, orderQueue, logger, minDelayMs, maxDelayMs, new NoOpRestaurantObserver());}
-
-    public Waiter(String name, OrderGenerator orderGenerator,
-                  BlockingQueue<Order> orderQueue, ConsoleLog logger,
                   int minDelayMs, int maxDelayMs, RestaurantObserver observer) {
         this.name = name;
         this.orderGenerator = orderGenerator;
@@ -33,8 +28,7 @@ public class Waiter implements Runnable {
         this.maxDelayMs = maxDelayMs;
         this.random = new Random();
         this.running = true;
-        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
-        else {this.observer = observer;}
+        this.observer = observer;
     }
     public void stop() {
         this.running = false;

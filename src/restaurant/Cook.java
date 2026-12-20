@@ -6,7 +6,6 @@ import entities.Order;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import statistics.ConsoleLog;
-import statistics.NoOpStatisticsCollector;
 import statistics.StatisticsCollector;
 
 public class Cook implements Runnable {
@@ -21,11 +20,6 @@ public class Cook implements Runnable {
     private final RestaurantObserver observer; // наблюдатель событий в ресторане (для гуишки)
 
     public Cook(String name, BlockingQueue<Order> orderQueue,
-                EquipmentManager equipmentManager, ConsoleLog logger, StatisticsCollector statisticsCollector) {
-        this(name, orderQueue, equipmentManager, logger, statisticsCollector, new NoOpRestaurantObserver());
-    }
-
-    public Cook(String name, BlockingQueue<Order> orderQueue,
                 EquipmentManager equipmentManager, ConsoleLog logger,
                 StatisticsCollector statisticsCollector, RestaurantObserver observer)
     {
@@ -33,10 +27,8 @@ public class Cook implements Runnable {
         this.orderQueue = orderQueue;
         this.equipmentManager = equipmentManager;
         this.logger = logger;
-        if (statisticsCollector == null) {this.statisticsCollector = new NoOpStatisticsCollector();}
-        else {this.statisticsCollector = statisticsCollector;}
-        if (observer == null) {this.observer = new NoOpRestaurantObserver();}
-        else {this.observer = observer;}
+        this.statisticsCollector = statisticsCollector;
+        this.observer = observer;
         this.ordersClosed = false;
     }
     public void notifyOrdersClosed() {
@@ -89,7 +81,7 @@ public class Cook implements Runnable {
                     }
                     finally {
                         for (EquipmentType type : dish.getRequiredEquipment()) {
-                            equipmentManager.release(type); // после приготовления блюда - оборудование освобождается
+                            equipmentManager.release(type); // после приготовления блюда - оборудование освобождается даже при прерывании или ошибке
                             logger.logEquipmentReleased(name, order, type);
                         }
                     }

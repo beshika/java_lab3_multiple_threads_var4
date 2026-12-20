@@ -3,7 +3,7 @@ package statistics;
 import entities.Dish;
 import entities.EquipmentType;
 import entities.Order;
-// для консольной отладки, через enable = false в main можно выключить
+// использовался для консольной отладки
 public class ConsoleLog {
     private final boolean enabled;
 
