@@ -25,7 +25,8 @@ public class StatisticsReport {
             String name = "Повар-" + i;
             long busy = stats.getCookBusyTime(name);
             long idle = Math.max(0, timeMs - busy);
-            double load = timeMs == 0 ? 0 : busy * 100.0 / timeMs;
+            double rawLoad = timeMs == 0 ? 0 : busy * 100.0 / timeMs;
+            double load = Math.min(100.0, Math.max(0.0, rawLoad));
 
             out.println(name);
             out.println("Заказов: " + stats.getCookOrders(name));
@@ -50,7 +51,8 @@ public class StatisticsReport {
             int count = params.getEquipmentCount(type);
             long busy = stats.getEquipmentBusyTime(type.getTitle());
             long allTime = timeMs * count;
-            double load = allTime == 0 ? 0 : busy * 100.0 / allTime;
+            double rawLoad = allTime == 0 ? 0 : busy * 100.0 / allTime;
+            double load = Math.min(100.0, Math.max(0.0, rawLoad));
 
             out.println(type.getTitle());
             out.println("Количество: " + count);
